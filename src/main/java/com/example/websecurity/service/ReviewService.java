@@ -23,6 +23,11 @@ public class ReviewService {
         return reviewRepository.findById(id).orElseThrow(() -> new WebSecMissingDataException("Review with id " + id + " not found"));
     }
 
+    public Review getReviewByIdAndUserId(Long id, Long userId) {
+        return reviewRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new WebSecMissingDataException("Review with id " + id + " not found or access denied"));
+    }
+
     public Review updateReview(Review review) {
         return reviewRepository.save(review);
     }

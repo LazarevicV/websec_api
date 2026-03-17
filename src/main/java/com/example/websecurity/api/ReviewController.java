@@ -32,11 +32,11 @@ public class ReviewController {
             Authentication authentication
     ) {
         User user = (User) authentication.getPrincipal();
-        if (user.getId() != userId) {
+        if (!user.getId().equals(userId)) {
             return ResponseEntity.badRequest().build();
         }
         log.info("Review Controller: User {} requested a review with id {}", user.getEmail(), reviewId);
-        ReviewResponse reviewResponse = reviewFacade.getReviewById(reviewId);
+        ReviewResponse reviewResponse = reviewFacade.getReviewById(reviewId, user.getId());
         return ResponseEntity.ok(reviewResponse);
     }
 
@@ -49,11 +49,11 @@ public class ReviewController {
             Authentication authentication
     ) {
         User user = (User) authentication.getPrincipal();
-        if (user.getId() != userId) {
+        if (!user.getId().equals(userId)) {
             return ResponseEntity.badRequest().build();
         }
         log.info("Review Controller: User {} requested an update for review with id {}", user.getEmail(), reviewId);
-        ReviewResponse reviewResponse = reviewFacade.updateReview(reviewId, updateReviewRequest);
+        ReviewResponse reviewResponse = reviewFacade.updateReview(reviewId, user.getId(), updateReviewRequest);
         return ResponseEntity.ok(reviewResponse);
     }
 
@@ -64,7 +64,7 @@ public class ReviewController {
             Authentication authentication
     ) {
         User user = (User) authentication.getPrincipal();
-        if (user.getId() != userId) {
+        if (!user.getId().equals(userId)) {
             return ResponseEntity.badRequest().build();
         }
         log.info("Review Controller: User {} requested reviews", user.getEmail());
