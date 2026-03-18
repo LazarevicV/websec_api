@@ -1,3 +1,36 @@
+## Izmene na grani `vuln/idor`
+
+### websec_api
+
+**Commit 1 — IDOR fix: validacija korisnickog ID-a u ReviewController-u** (`4c4726c`)
+
+Ispravljena je IDOR ranjivost u `ReviewController`-u. Problem je bio:
+
+- Poredjenje `user.getId() != userId` koristilo je operator `!=` za poredjenje `Long` objekata, sto u Javi poredi reference, a ne vrednosti — zbog toga je provera u odredjenim slucajevima prolazila netacno. Zamenjeno je sa `.equals()`.
+- Cak i kada bi provera `userId` u kontroleru bila tacna, servis je i dalje dohvatao review samo po `reviewId`, bez provere da li taj review zaista pripada ulogovanom korisniku. To je omogucavalo da autentifikovani korisnik pristupi ili izmeni tudji review prostom zamenom `reviewId`-a u URL-u.
+
+Izmene su napravljene na tri nivoa:
+- `ReviewController` — popravljen operator poredjenja (`!=` → `.equals()`) i prosledjen `userId` u facade
+- `ReviewFacade` — metode `getReviewById` i `updateReview` prosirene parametrom `userId`
+- `ReviewService` + `ReviewRepository` — dodata metoda `getReviewByIdAndUserId` koja dohvata review samo ako pripada datom korisniku, cime se IDOR sprecava na nivou baze
+
+---
+
+**Commit 2 — Account lockout mehanizam za neuspesne pokusaje logovanja** (`87cfb88`)
+
+Trenutna podesavanja:
+- websec.login.max-attempts: 5
+- websec.login.lockout-duration-minutes: 1
+
+Implementiran je mehanizam zakljucavanja naloga nakon previse neuspesnih pokusaja logovanja, kao odbrana od brute-force napada:
+
+- Kreiran `LoginAttemptService` koji u memoriji (ConcurrentHashMap) prati broj neuspesnih pokusaja.
+- Nakon 5 neuspesnih pokusaja email se blokira na 1 minut (konfigurisano u `application.properties` putem `websec.login.max-attempts` i `websec.login.lockout-duration-minutes`).
+- Kreiran `AccountLockedException` koji sadrzi broj preostalih sekundi do otkljucavanja.
+- `AuthenticationFacade` je izmenjen da pre pokusaja autentifikacije proveri da li je nalog blokiran, a u slucaju neuspesnog logina pozove `loginFailed()`. Uspesan login resetuje brojac.
+- `UserController` login endpoint sada razlikuje dva slucaja greske: vraca `429 Too Many Requests` uz json body (poruka + preostale sekunde) kada je nalog blokiran, i `401 Unauthorized` za pogresne kredencijale.
+---
+
 ## MySQL
 Make sure MySQL server is running: \
 1. Check if the container is running: `docker ps`
